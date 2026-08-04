@@ -16,7 +16,6 @@ export const Route = createFileRoute("/_authenticated/certificate")({
 const MILESTONE_DAYS = [5, 10, 15, 20, 25, 30];
 
 function CertificatePage() {
-  const { profile } = useAuth();
   const { profile, loading, refresh } = useAuth();
   const [counts, setCounts] = useState({ research: 0, action: 0, milestone: 0 });
   const [firstAt, setFirstAt] = useState<string | null>(null);
