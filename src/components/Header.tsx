@@ -1,9 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X, Globe, ChevronDown, LogIn, UserCircle2, Shield } from "lucide-react";
+import { Menu, X, Globe, ChevronDown, LogIn, UserCircle2, Shield, Sun, Moon } from "lucide-react";
 import { useI18n, LANGS, type Lang } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { BrandMark } from "./BrandMark";
+import { useTheme } from "@/lib/theme";
 
 const NAV = [
   { to: "/", label: "Home" },
@@ -15,6 +16,7 @@ const NAV = [
 export function Header() {
   const { lang, setLang } = useI18n();
   const { user, profile } = useAuth();
+  const { theme, toggle } = useTheme();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -78,6 +80,15 @@ export function Header() {
               </div>
             )}
           </div>
+
+          <button
+            onClick={toggle}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            className="inline-flex items-center justify-center size-9 rounded-full bg-white/40 border border-white/40 hover:bg-white/60 transition-colors"
+          >
+            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
 
           {isAdmin && (
             <Link to="/admin"
