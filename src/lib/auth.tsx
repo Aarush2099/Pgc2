@@ -31,12 +31,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadProfile(uid: string) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id,email,full_name,country,school,points,participant_number")
-      .eq("id", uid)
-      .maybeSingle();
+  async function loadProfile(uid: string, authUser?: User | null) {
+    const cols = "id,email,full_name,country,school,points,participant_number";
+    let { data } = await supabase.from("profiles").select(cols).eq("id", uid).maybeSingle();
+
+    // Self-heal: if the profile row is missing (e.g. signup trigger didn't run),
+    // create it from the auth user metadata so pages don't hang on "Loading…".
+    if (!data) {
+      const u = authUser ?? (await supabase.auth.getUser()).data.user;
+      if (u && u.id === uid) {
+        const meta = (u.user_metadata ?? {}) as Record<string, string | undefined>;
+        await supabase.from("profiles").insert({
+          id: uid,
+          email: u.email ?? "",
+          full_name: meta.full_name ?? (u.email ? u.email.split("@")[0] : null),
+          country: meta.country ?? null,
+          school: meta.school ?? null,
+        });
+        const retry = await supabase.from("profiles").select(cols).eq("id", uid).maybeSingle();
+        data = retry.data;
+      }
+    }
+
     if (!data) { setProfile(null); return; }
     const { data: roleRow } = await supabase
       .from("user_roles")
