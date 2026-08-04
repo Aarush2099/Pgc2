@@ -20,6 +20,7 @@ function CertificatePage() {
   const [counts, setCounts] = useState({ research: 0, action: 0, milestone: 0 });
   const [firstAt, setFirstAt] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const docRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!profile) return;
