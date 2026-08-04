@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function refresh() {
     const { data } = await supabase.auth.getUser();
     setUser(data.user ?? null);
-    if (data.user) await loadProfile(data.user.id);
+    if (data.user) await loadProfile(data.user.id, data.user);
     else setProfile(null);
   }
 
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!mounted) return;
       const u = data.session?.user ?? null;
       setUser(u);
-      if (u) await loadProfile(u.id);
+      if (u) await loadProfile(u.id, u);
       setLoading(false);
     })();
 
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u);
       if (u) {
         // defer to avoid deadlock inside listener
-        setTimeout(() => loadProfile(u.id), 0);
+        setTimeout(() => loadProfile(u.id, u), 0);
       } else {
         setProfile(null);
       }
