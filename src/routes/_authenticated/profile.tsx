@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 });
 
 function ProfilePage() {
-  const { profile, refresh, signOut } = useAuth();
+  const { profile, loading, refresh, signOut } = useAuth();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
