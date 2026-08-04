@@ -46,7 +46,7 @@ function Leaderboard() {
     let cancel = false;
     (async () => {
       const { data } = await supabase.rpc("individual_leaderboard", { _limit: 50, _offset: 0 });
-      if (!cancel) setIndividual((data as IndRow[]) ?? []);
+      if (!cancel) setIndividual((data as unknown as IndRow[]) ?? []);
     })();
     (async () => {
       const { data } = await supabase.rpc("country_leaderboard");
