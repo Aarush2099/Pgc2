@@ -17,7 +17,7 @@ const MILESTONE_DAYS = [5, 10, 15, 20, 25, 30];
 
 function CertificatePage() {
   const { profile } = useAuth();
-  const docRef = useRef<HTMLDivElement>(null);
+  const { profile, loading, refresh } = useAuth();
   const [counts, setCounts] = useState({ research: 0, action: 0, milestone: 0 });
   const [firstAt, setFirstAt] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
