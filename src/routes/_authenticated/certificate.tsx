@@ -16,8 +16,7 @@ export const Route = createFileRoute("/_authenticated/certificate")({
 const MILESTONE_DAYS = [5, 10, 15, 20, 25, 30];
 
 function CertificatePage() {
-  const { profile } = useAuth();
-  const docRef = useRef<HTMLDivElement>(null);
+  const { profile, loading, refresh } = useAuth();
   const [counts, setCounts] = useState({ research: 0, action: 0, milestone: 0 });
   const [firstAt, setFirstAt] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -64,7 +63,15 @@ function CertificatePage() {
     window.print();
   }
 
-  if (!profile) return <Layout><div className="container-pgc py-12">Loading…</div></Layout>;
+  if (loading) return <Layout><div className="container-pgc py-12">Loading…</div></Layout>;
+  if (!profile) return (
+    <Layout>
+      <div className="container-pgc py-12 space-y-4">
+        <p>We couldn’t load your certificate details. Try again.</p>
+        <button className="btn-primary" onClick={() => { void refresh(); }}>Retry</button>
+      </div>
+    </Layout>
+  );
 
   return (
     <Layout>

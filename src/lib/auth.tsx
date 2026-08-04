@@ -31,12 +31,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadProfile(uid: string) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id,email,full_name,country,school,points,participant_number")
-      .eq("id", uid)
-      .maybeSingle();
+  async function loadProfile(uid: string, authUser?: User | null) {
+    const cols = "id,email,full_name,country,school,points,participant_number";
+    let { data } = await supabase.from("profiles").select(cols).eq("id", uid).maybeSingle();
+
+    // Self-heal: if the profile row is missing (e.g. signup trigger didn't run),
+    // create it from the auth user metadata so pages don't hang on "Loading…".
+    if (!data) {
+      const u = authUser ?? (await supabase.auth.getUser()).data.user;
+      if (u && u.id === uid) {
+        const meta = (u.user_metadata ?? {}) as Record<string, string | undefined>;
+        await supabase.from("profiles").insert({
+          id: uid,
+          email: u.email ?? "",
+          full_name: meta.full_name ?? (u.email ? u.email.split("@")[0] : null),
+          country: meta.country ?? null,
+          school: meta.school ?? null,
+        });
+        const retry = await supabase.from("profiles").select(cols).eq("id", uid).maybeSingle();
+        data = retry.data;
+      }
+    }
+
     if (!data) { setProfile(null); return; }
     const { data: roleRow } = await supabase
       .from("user_roles")
@@ -50,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function refresh() {
     const { data } = await supabase.auth.getUser();
     setUser(data.user ?? null);
-    if (data.user) await loadProfile(data.user.id);
+    if (data.user) await loadProfile(data.user.id, data.user);
     else setProfile(null);
   }
 
@@ -61,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!mounted) return;
       const u = data.session?.user ?? null;
       setUser(u);
-      if (u) await loadProfile(u.id);
+      if (u) await loadProfile(u.id, u);
       setLoading(false);
     })();
 
@@ -71,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u);
       if (u) {
         // defer to avoid deadlock inside listener
-        setTimeout(() => loadProfile(u.id), 0);
+        setTimeout(() => loadProfile(u.id, u), 0);
       } else {
         setProfile(null);
       }

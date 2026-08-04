@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 });
 
 function ProfilePage() {
-  const { profile, refresh, signOut } = useAuth();
+  const { profile, loading, refresh, signOut } = useAuth();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState("");
@@ -91,7 +91,15 @@ function ProfilePage() {
     navigate({ to: "/" });
   }
 
-  if (!profile) return <Layout><div className="container-pgc py-12">Loading…</div></Layout>;
+  if (loading) return <Layout><div className="container-pgc py-12">Loading…</div></Layout>;
+  if (!profile) return (
+    <Layout>
+      <div className="container-pgc py-12 space-y-4">
+        <p>We couldn’t load your passport. Try again.</p>
+        <button className="btn-primary" onClick={() => { void refresh(); }}>Retry</button>
+      </div>
+    </Layout>
+  );
 
   return (
     <Layout>
