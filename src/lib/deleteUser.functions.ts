@@ -22,8 +22,13 @@ export const deleteUserById = createServerFn({ method: "POST" })
       throw new Error("Cannot delete your own account");
     }
 
+    // Storage removal and auth-user deletion need the service role; the
+    // caller's JWT client cannot do either (storage RLS only lets owners
+    // delete their own folder, and auth.admin requires the service key).
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
     // 3. Best-effort: delete uploaded files from storage
-    const { data: userSubmissions } = await supabase
+    const { data: userSubmissions } = await supabaseAdmin
       .from("submissions")
       .select("attachment_paths")
       .eq("user_id", data.userId);
@@ -33,31 +38,26 @@ export const deleteUserById = createServerFn({ method: "POST" })
         .flatMap((s: { attachment_paths: string[] | null }) => s.attachment_paths ?? [])
         .filter(Boolean);
       if (allPaths.length > 0) {
-        await supabase.storage.from("submissions").remove(allPaths);
+        const { error: storageError } = await supabaseAdmin.storage
+          .from("submissions")
+          .remove(allPaths);
+        if (storageError) console.warn("Storage cleanup warning:", storageError.message);
       }
     }
 
-    // 4. Delete profile row (FK cascades remove submissions, achievements, etc.)
-    const { error: profileDeleteError } = await supabase
+    // 4. Delete the auth user. profiles.id references auth.users ON DELETE
+    //    CASCADE, so this also removes the profile, submissions and roles.
+    const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (authDeleteError && !/not found/i.test(authDeleteError.message)) {
+      throw new Error(authDeleteError.message);
+    }
+
+    // 5. Make sure the profile row is gone even if the auth user was already missing.
+    const { error: profileDeleteError } = await supabaseAdmin
       .from("profiles")
       .delete()
       .eq("id", data.userId);
-
     if (profileDeleteError) throw new Error(profileDeleteError.message);
-
-    // 5. Best-effort: remove auth user. May require service role; treat
-    //    failure as non-fatal since the profile is already gone.
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error: authDeleteError } = await (supabase as any).auth.admin.deleteUser(
-        data.userId,
-      );
-      if (authDeleteError && !authDeleteError.message.includes("not found")) {
-        console.warn("Auth user delete warning:", authDeleteError.message);
-      }
-    } catch (e) {
-      console.warn("Auth admin delete unavailable:", e instanceof Error ? e.message : e);
-    }
 
     return { success: true, deletedUserId: data.userId };
   });
