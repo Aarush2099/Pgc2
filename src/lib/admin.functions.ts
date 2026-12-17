@@ -77,16 +77,18 @@ export const setUserRole = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     if (data.role === "admin") {
-      await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from("user_roles")
         .upsert({ user_id: data.userId, role: "admin" }, { onConflict: "user_id,role" });
+      if (error) throw error;
       await tryLog(context, "promote_to_admin", { type: "user", id: data.userId });
     } else {
-      await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from("user_roles")
         .delete()
         .eq("user_id", data.userId)
         .eq("role", "admin");
+      if (error) throw error;
       await tryLog(context, "demote_from_admin", { type: "user", id: data.userId });
     }
     return { ok: true };
