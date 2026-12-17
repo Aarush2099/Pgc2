@@ -54,8 +54,9 @@ There is no automated end-to-end or unit-test script in this repository yet.
 ## Setup
 
 1. Copy `.env.example` to `.env` and fill in your Supabase project URL and publishable (anon) key. Server-side features (admin and AI) additionally require `SUPABASE_SERVICE_ROLE_KEY` and `LOVABLE_API_KEY`.
-2. Install dependencies with `bun install`. The committed lockfile is `bun.lock`. `npm install` also works from `package.json`; do not commit a second lockfile.
-3. Run `bun dev` or `npm run dev`.
+2. Apply the SQL migrations in `supabase/migrations/` to your Supabase project (for example, with the Supabase CLI) so the tables the app uses exist.
+3. Install dependencies with `bun install`. The committed lockfile is `bun.lock`. `npm install` also works from `package.json`; do not commit a second lockfile.
+4. Run `bun dev` or `npm run dev`.
 
 ## Scripts
 
